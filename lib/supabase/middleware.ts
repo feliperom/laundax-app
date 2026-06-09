@@ -31,9 +31,14 @@ export async function updateSession(request: NextRequest) {
   )
 
   // Refresh session — DO NOT remove this line
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null
+  try {
+    const { data, error } = await supabase.auth.getUser()
+    if (!error) user = data.user
+  } catch {
+    // Fail open: if Supabase is unreachable, let the request proceed
+    return supabaseResponse
+  }
 
   // Protect routes: redirect unauthenticated users to /login
   const { pathname } = request.nextUrl
@@ -46,8 +51,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Redirect authenticated users away from /login
-  if (user && pathname === '/login') {
+  // Redirect authenticated users away from auth routes
+  if (user && isAuthRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)
