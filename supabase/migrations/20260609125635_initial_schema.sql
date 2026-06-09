@@ -4,6 +4,12 @@
 create type user_role as enum ('admin_master', 'franchisee');
 create type rol_status as enum ('open', 'checked_out', 'delivered');
 
+-- Helper function: returns current user's role, bypassing RLS (security definer)
+create or replace function get_my_role()
+  returns user_role language sql security definer stable
+  set search_path = public
+  as $$ select role from profiles where id = auth.uid() $$;
+
 -- ==============================================================
 -- PROFILES (estende auth.users)
 -- ==============================================================
@@ -21,7 +27,7 @@ create policy "profiles: self read"
 
 create policy "profiles: admin read all"
   on profiles for select using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 -- ==============================================================
@@ -36,7 +42,7 @@ alter table franchises enable row level security;
 
 create policy "franchises: admin all"
   on franchises for all using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 create policy "franchises: franchisee read own"
@@ -64,7 +70,7 @@ create policy "customers: franchisee crud own"
 
 create policy "customers: admin all"
   on customers for all using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 -- ==============================================================
@@ -96,7 +102,7 @@ create policy "addresses: via customer franchise"
 
 create policy "addresses: admin all"
   on addresses for all using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 -- ==============================================================
@@ -117,7 +123,7 @@ create policy "packages: read active"
 
 create policy "packages: admin all"
   on packages for all using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 -- ==============================================================
@@ -126,7 +132,7 @@ create policy "packages: admin all"
 create table rols (
   id             uuid primary key default gen_random_uuid(),
   franchise_id   uuid not null references franchises(id) on delete cascade,
-  customer_id    uuid not null references customers(id),
+  customer_id    uuid not null references customers(id), -- intentionally no cascade: cannot delete customer with existing rols
   address_id     uuid references addresses(id),
   package_id     uuid not null references packages(id),
   status         rol_status not null default 'open',
@@ -143,7 +149,7 @@ create policy "rols: franchisee crud own"
 
 create policy "rols: admin all"
   on rols for all using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 -- ==============================================================
@@ -171,20 +177,22 @@ create policy "rol_items: via rol franchise"
 
 create policy "rol_items: admin all"
   on rol_items for all using (
-    exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'admin_master')
+    (get_my_role() = 'admin_master')
   );
 
 -- ==============================================================
 -- TRIGGER: criar profile automaticamente apos signup
 -- ==============================================================
 create or replace function handle_new_user()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer
+set search_path = public
+as $$
 begin
   insert into profiles (id, full_name, role)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', new.email),
-    coalesce(new.raw_user_meta_data->>'role', 'franchisee')::user_role
+    'franchisee'::user_role
   );
   return new;
 end;
@@ -193,3 +201,14 @@ $$;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function handle_new_user();
+
+-- ==============================================================
+-- INDEXES
+-- ==============================================================
+create index on profiles(franchise_id);
+create index on customers(franchise_id);
+create index on rols(franchise_id);
+create index on rols(customer_id);
+create index on rols(package_id);
+create index on addresses(customer_id);
+create index on rol_items(rol_id);
