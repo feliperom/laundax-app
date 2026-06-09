@@ -1,26 +1,19 @@
-import { createClient } from '@/lib/supabase/server'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { ClipboardList, Users, Package } from 'lucide-react'
+import { getProfile } from '@/lib/supabase/cached-user'
 
 export const metadata: Metadata = {
   title: 'Dashboard',
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // getProfile() is deduplicated by React cache() — no extra network call
+  const data = await getProfile()
+  if (!data) redirect('/login')
 
-  if (!user) redirect('/login')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, role')
-    .eq('id', user.id)
-    .single()
-
+  const { profile } = data
   const firstName = profile?.full_name?.split(' ')[0] ?? 'usuário'
   const isAdmin = profile?.role === 'admin_master'
 
@@ -40,7 +33,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {!isAdmin && (
           <>
-            <a
+            <Link
               href="/dashboard/rols/new"
               className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/5 hover:border-indigo-500/30 transition-all"
             >
@@ -51,8 +44,8 @@ export default async function DashboardPage() {
                 <p className="font-semibold text-white text-sm">Lançar Rol</p>
                 <p className="text-xs text-slate-500 mt-0.5">Novo lote de roupas</p>
               </div>
-            </a>
-            <a
+            </Link>
+            <Link
               href="/dashboard/customers/new"
               className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/5 hover:border-indigo-500/30 transition-all"
             >
@@ -63,12 +56,12 @@ export default async function DashboardPage() {
                 <p className="font-semibold text-white text-sm">Novo Cliente</p>
                 <p className="text-xs text-slate-500 mt-0.5">Cadastrar cliente</p>
               </div>
-            </a>
+            </Link>
           </>
         )}
         {isAdmin && (
           <>
-            <a
+            <Link
               href="/dashboard/packages"
               className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/5 hover:border-indigo-500/30 transition-all"
             >
@@ -79,8 +72,8 @@ export default async function DashboardPage() {
                 <p className="font-semibold text-white text-sm">Gerenciar Pacotes</p>
                 <p className="text-xs text-slate-500 mt-0.5">Planos e serviços</p>
               </div>
-            </a>
-            <a
+            </Link>
+            <Link
               href="/dashboard/users"
               className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-5 hover:bg-white/5 hover:border-indigo-500/30 transition-all"
             >
@@ -91,7 +84,7 @@ export default async function DashboardPage() {
                 <p className="font-semibold text-white text-sm">Gerenciar Usuários</p>
                 <p className="text-xs text-slate-500 mt-0.5">Franqueados e admin</p>
               </div>
-            </a>
+            </Link>
           </>
         )}
       </div>

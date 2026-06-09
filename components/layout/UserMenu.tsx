@@ -20,7 +20,7 @@ export function UserMenu({ fullName, email }: UserMenuProps) {
   const initials = fullName
     .split(' ')
     .slice(0, 2)
-    .map((n) => n[0])
+    .map((n) => n[0] ?? '')
     .join('')
     .toUpperCase()
 

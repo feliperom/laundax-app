@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { getProfile } from '@/lib/supabase/cached-user'
 import { Sidebar } from '@/components/layout/Sidebar'
 
 export default async function DashboardLayout({
@@ -7,21 +7,13 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const data = await getProfile()
 
-  if (!user) {
+  if (!data) {
     redirect('/login')
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, role, franchise_id')
-    .eq('id', user.id)
-    .single()
-
+  const { user, profile } = data
   const role = profile?.role ?? 'franchisee'
   const fullName = profile?.full_name ?? user.email ?? 'Usuário'
 
