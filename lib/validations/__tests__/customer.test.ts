@@ -28,6 +28,11 @@ describe('customerSchema', () => {
     })
     expect(result.success).toBe(false)
   })
+
+  it('accepts empty string email (form cleared state)', () => {
+    const result = customerSchema.safeParse({ name: 'João', email: '' })
+    expect(result.success).toBe(true)
+  })
 })
 
 describe('addressSchema', () => {
@@ -50,13 +55,22 @@ describe('addressSchema', () => {
     expect(result.success).toBe(false)
   })
 
+  it('rejects state with less than 2 characters', () => {
+    const result = addressSchema.safeParse({ ...validAddress, state: 'S' })
+    expect(result.success).toBe(false)
+  })
+
   it('rejects missing required fields', () => {
     const result = addressSchema.safeParse({ label: 'Casa' })
     expect(result.success).toBe(false)
   })
 
   it('accepts address without optional complement and neighborhood', () => {
-    const result = addressSchema.safeParse(validAddress)
+    const result = addressSchema.safeParse({
+      ...validAddress,
+      complement: undefined,
+      neighborhood: undefined,
+    })
     expect(result.success).toBe(true)
   })
 })
