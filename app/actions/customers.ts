@@ -91,7 +91,15 @@ export async function updateCustomer(id: string, formData: FormData) {
     return { error: parsed.error.issues[0].message }
   }
 
-  const supabase = await createClient()
+  const { supabase, franchiseId, role } = await getFranchiseId()
+
+  if (role !== 'admin_master') {
+    const { data: customer } = await supabase.from('customers').select('franchise_id').eq('id', id).single()
+    if (!customer || customer.franchise_id !== franchiseId) {
+      return { error: 'Acesso negado ou cliente não encontrado.' }
+    }
+  }
+
   const { error } = await supabase
     .from('customers')
     .update(parsed.data)
@@ -105,7 +113,15 @@ export async function updateCustomer(id: string, formData: FormData) {
 }
 
 export async function deleteCustomer(id: string) {
-  const supabase = await createClient()
+  const { supabase, franchiseId, role } = await getFranchiseId()
+
+  if (role !== 'admin_master') {
+    const { data: customer } = await supabase.from('customers').select('franchise_id').eq('id', id).single()
+    if (!customer || customer.franchise_id !== franchiseId) {
+      return { error: 'Acesso negado ou cliente não encontrado.' }
+    }
+  }
+
   const { error } = await supabase.from('customers').delete().eq('id', id)
   if (error) return { error: error.message }
 

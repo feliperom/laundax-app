@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Eye, Pencil, Trash2, Loader2, Phone, Mail } from 'lucide-react'
 import { deleteCustomer } from '@/app/actions/customers'
 
@@ -19,6 +20,7 @@ export function CustomerList({ customers }: { customers: Customer[] }) {
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
 
   function confirmDelete(id: string) {
     setConfirmId(id)
@@ -30,7 +32,11 @@ export function CustomerList({ customers }: { customers: Customer[] }) {
     setConfirmId(null)
     startTransition(async () => {
       const result = await deleteCustomer(id)
-      if (result?.error) setDeleteError(result.error)
+      if (result?.error) {
+        setDeleteError(result.error)
+      } else {
+        router.refresh()
+      }
       setDeletingId(null)
     })
   }
@@ -105,7 +111,7 @@ export function CustomerList({ customers }: { customers: Customer[] }) {
             ) : (
               <button
                 onClick={() => confirmDelete(customer.id)}
-                disabled={isPending && deletingId === customer.id}
+                disabled={isPending}
                 className="text-slate-400 hover:text-red-400 transition-colors p-1 disabled:opacity-50"
                 aria-label={`Excluir ${customer.name}`}
               >

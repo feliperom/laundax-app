@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Plus, Trash2, Loader2, MapPin, ChevronDown, ChevronUp } from 'lucide-react'
 import { createAddress, deleteAddress } from '@/app/actions/customers'
 import { Input } from '@/components/ui/input'
@@ -31,6 +32,7 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
 
   function handleAddAddress(formData: FormData) {
     setError(null)
@@ -39,6 +41,7 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
       if (result?.error) {
         setError(result.error)
       } else {
+        router.refresh()
         setShowForm(false)
       }
     })
@@ -49,7 +52,11 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
     setConfirmId(null)
     startTransition(async () => {
       const result = await deleteAddress(id, customerId)
-      if (result?.error) setDeleteError(result.error)
+      if (result?.error) {
+        setDeleteError(result.error)
+      } else {
+        router.refresh()
+      }
       setDeletingId(null)
     })
   }
@@ -69,6 +76,7 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
           className="flex items-center gap-1 text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
           aria-expanded={showForm}
           aria-controls="address-form"
+          aria-label={showForm ? 'Fechar formulário de endereço' : 'Adicionar endereço'}
         >
           {showForm ? (
             <>
@@ -263,7 +271,7 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
             ) : (
               <button
                 onClick={() => setConfirmId(addr.id)}
-                disabled={isPending && deletingId === addr.id}
+                disabled={isPending}
                 className="text-slate-400 hover:text-red-400 transition-colors p-1 disabled:opacity-50 flex-shrink-0"
                 aria-label={`Excluir endereço ${addr.label}`}
               >
