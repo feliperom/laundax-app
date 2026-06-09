@@ -17,13 +17,23 @@ type Package = {
 
 export function PackageList({ packages }: { packages: Package[] }) {
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
+  function confirmDelete(id: string) {
+    setConfirmId(id)
+    setDeleteError(null)
+  }
+
   function handleDelete(id: string) {
-    if (!confirm('Deseja excluir este pacote?')) return
     setDeletingId(id)
+    setConfirmId(null)
     startTransition(async () => {
-      await deletePackage(id)
+      const result = await deletePackage(id)
+      if (result?.error) {
+        setDeleteError(result.error)
+      }
       setDeletingId(null)
     })
   }
@@ -38,6 +48,11 @@ export function PackageList({ packages }: { packages: Package[] }) {
 
   return (
     <div className="space-y-3">
+      {deleteError && (
+        <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
+          <p role="alert" className="text-red-400 text-sm">{deleteError}</p>
+        </div>
+      )}
       {packages.map((pkg) => (
         <div
           key={pkg.id}
@@ -70,27 +85,46 @@ export function PackageList({ packages }: { packages: Package[] }) {
                 currency: 'BRL',
               })}
             </p>
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/dashboard/packages/${pkg.id}/edit`}
-                className="text-slate-400 hover:text-slate-200 transition-colors p-1"
-                aria-label={`Editar ${pkg.name}`}
-              >
-                <Pencil size={16} />
-              </Link>
-              <button
-                onClick={() => handleDelete(pkg.id)}
-                disabled={isPending && deletingId === pkg.id}
-                className="text-slate-400 hover:text-red-400 transition-colors p-1 disabled:opacity-50"
-                aria-label={`Excluir ${pkg.name}`}
-              >
-                {isPending && deletingId === pkg.id ? (
-                  <Loader2 size={16} className="animate-spin" />
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/dashboard/packages/${pkg.id}/edit`}
+                  className="text-slate-400 hover:text-slate-200 transition-colors p-1"
+                  aria-label={`Editar ${pkg.name}`}
+                >
+                  <Pencil size={16} />
+                </Link>
+                {confirmId === pkg.id ? (
+                  <span className="flex items-center gap-1 text-xs">
+                    <button
+                      onClick={() => handleDelete(pkg.id)}
+                      disabled={isPending}
+                      className="text-red-400 hover:text-red-300 font-medium transition-colors disabled:opacity-50"
+                    >
+                      Confirmar
+                    </button>
+                    <span className="text-slate-600">/</span>
+                    <button
+                      onClick={() => setConfirmId(null)}
+                      className="text-slate-400 hover:text-slate-200 transition-colors"
+                    >
+                      Cancelar
+                    </button>
+                  </span>
                 ) : (
-                  <Trash2 size={16} />
+                  <button
+                    onClick={() => confirmDelete(pkg.id)}
+                    disabled={isPending && deletingId === pkg.id}
+                    className="text-slate-400 hover:text-red-400 transition-colors p-1 disabled:opacity-50"
+                    aria-label={`Excluir ${pkg.name}`}
+                  >
+                    {isPending && deletingId === pkg.id ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
+                  </button>
                 )}
-              </button>
-            </div>
+              </div>
           </div>
         </div>
       ))}

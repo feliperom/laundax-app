@@ -21,6 +21,7 @@ export default async function NewPackagePage() {
         <Link
           href="/dashboard/packages"
           className="text-slate-400 hover:text-slate-200 transition-colors"
+          aria-label="Voltar para Pacotes"
         >
           <ArrowLeft size={20} />
         </Link>
