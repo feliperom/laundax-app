@@ -11,11 +11,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+// Module-level singleton — createBrowserClient is idempotent but
+// creating it outside the component avoids a new reference on every render.
+const supabase = createClient()
+
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const router = useRouter()
-  const supabase = createClient()
 
   const {
     register,
@@ -27,18 +30,21 @@ export function LoginForm() {
 
   async function onSubmit(data: LoginFormData) {
     setServerError(null)
-    const { error } = await supabase.auth.signInWithPassword({
-      email: data.email,
-      password: data.password,
-    })
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      })
 
-    if (error) {
-      setServerError('E-mail ou senha inválidos.')
-      return
+      if (error) {
+        setServerError('E-mail ou senha inválidos.')
+        return
+      }
+
+      router.push('/dashboard')
+    } catch {
+      setServerError('Erro inesperado. Tente novamente.')
     }
-
-    router.push('/dashboard')
-    router.refresh()
   }
 
   return (
@@ -56,7 +62,7 @@ export function LoginForm() {
           className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all"
         />
         {errors.email && (
-          <p className="text-red-400 text-xs">{errors.email.message}</p>
+          <p role="alert" aria-live="polite" className="text-red-400 text-xs">{errors.email.message}</p>
         )}
       </div>
 
@@ -83,7 +89,7 @@ export function LoginForm() {
           </button>
         </div>
         {errors.password && (
-          <p className="text-red-400 text-xs">{errors.password.message}</p>
+          <p role="alert" aria-live="polite" className="text-red-400 text-xs">{errors.password.message}</p>
         )}
       </div>
 
