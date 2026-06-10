@@ -3,24 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
+import { isForeignKeyViolation } from '@/lib/supabase/errors'
 import { packageSchema } from '@/lib/validations'
-
-async function getAdminClient() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Não autenticado')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  if (profile?.role !== 'admin_master') throw new Error('Acesso negado')
-  return supabase
-}
 
 export async function createPackage(formData: FormData) {
   const raw = {
@@ -35,7 +20,7 @@ export async function createPackage(formData: FormData) {
     return { error: parsed.error.issues[0].message }
   }
 
-  const supabase = await getAdminClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase.from('packages').insert(parsed.data)
   if (error) return { error: error.message }
 
@@ -56,7 +41,7 @@ export async function updatePackage(id: string, formData: FormData) {
     return { error: parsed.error.issues[0].message }
   }
 
-  const supabase = await getAdminClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase
     .from('packages')
     .update(parsed.data)
@@ -68,9 +53,14 @@ export async function updatePackage(id: string, formData: FormData) {
 }
 
 export async function deletePackage(id: string) {
-  const supabase = await getAdminClient()
+  const { supabase } = await requireAdmin()
   const { error } = await supabase.from('packages').delete().eq('id', id)
-  if (error) return { error: error.message }
+  if (error) {
+    if (isForeignKeyViolation(error)) {
+      return { error: 'Este pacote possui rols vinculados e não pode ser excluído. Desative-o na edição para ocultá-lo dos franqueados.' }
+    }
+    return { error: error.message }
+  }
 
   revalidatePath('/dashboard/packages')
   return { success: true }

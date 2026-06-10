@@ -3,51 +3,43 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { requireProfile } from '@/lib/auth'
+import { isForeignKeyViolation } from '@/lib/supabase/errors'
 import { customerSchema, addressSchema } from '@/lib/validations'
+import { CUSTOMERS_PAGE_SIZE, type CustomerListItem } from '@/lib/customers'
 
-// Get the franchise_id for the current authenticated user
-async function getFranchiseId() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Não autenticado')
+export async function getCustomers(page = 1) {
+  const { supabase, franchiseId, isAdmin } = await requireProfile()
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('franchise_id, role')
-    .eq('id', user.id)
-    .single()
-
-  // Admin master can see all; for now they don't have a franchise_id
-  return { supabase, franchiseId: profile?.franchise_id, role: profile?.role }
-}
-
-export async function getCustomers() {
-  const { supabase, franchiseId, role } = await getFranchiseId()
-
+  const from = (page - 1) * CUSTOMERS_PAGE_SIZE
   let query = supabase
     .from('customers')
-    .select('id, name, phone, email, franchise_id, created_at')
+    .select('id, name, phone, email, franchise_id, created_at, franchises(name)', { count: 'exact' })
     .order('name')
+    .range(from, from + CUSTOMERS_PAGE_SIZE - 1)
 
   // Franchisees only see their franchise's customers
-  if (role !== 'admin_master' && franchiseId) {
+  if (!isAdmin && franchiseId) {
     query = query.eq('franchise_id', franchiseId)
   }
 
-  const { data } = await query
-  return data ?? []
+  const { data, count } = await query
+  return {
+    customers: (data ?? []) as unknown as CustomerListItem[],
+    total: count ?? 0,
+  }
 }
 
 export async function getCustomerById(id: string) {
   const supabase = await createClient()
   const { data } = await supabase
     .from('customers')
-    .select('id, name, phone, email, franchise_id')
+    .select('id, name, phone, email, franchise_id, franchises(name)')
     .eq('id', id)
     .single()
-  return data
+  return data as
+    | (Omit<CustomerListItem, 'created_at'> & { franchises: { name: string } | null })
+    | null
 }
 
 export async function createCustomer(formData: FormData) {
@@ -55,6 +47,7 @@ export async function createCustomer(formData: FormData) {
     name: formData.get('name'),
     phone: formData.get('phone') || undefined,
     email: formData.get('email') || undefined,
+    franchise_id: formData.get('franchise_id') || undefined,
   }
 
   const parsed = customerSchema.safeParse(raw)
@@ -62,15 +55,21 @@ export async function createCustomer(formData: FormData) {
     return { error: parsed.error.issues[0].message }
   }
 
-  const { supabase, franchiseId, role } = await getFranchiseId()
+  const { supabase, franchiseId, isAdmin } = await requireProfile()
 
-  if (role !== 'admin_master' && !franchiseId) {
+  let targetFranchiseId = franchiseId
+  if (isAdmin) {
+    if (!parsed.data.franchise_id) return { error: 'Admin Master deve selecionar uma franquia.' }
+    targetFranchiseId = parsed.data.franchise_id
+  } else if (!targetFranchiseId) {
     return { error: 'Franquia não configurada para este usuário.' }
   }
 
   const { error } = await supabase.from('customers').insert({
-    ...parsed.data,
-    franchise_id: franchiseId!,
+    name: parsed.data.name,
+    phone: parsed.data.phone,
+    email: parsed.data.email,
+    franchise_id: targetFranchiseId,
   })
 
   if (error) return { error: error.message }
@@ -84,6 +83,7 @@ export async function updateCustomer(id: string, formData: FormData) {
     name: formData.get('name'),
     phone: formData.get('phone') || undefined,
     email: formData.get('email') || undefined,
+    franchise_id: formData.get('franchise_id') || undefined,
   }
 
   const parsed = customerSchema.safeParse(raw)
@@ -91,18 +91,24 @@ export async function updateCustomer(id: string, formData: FormData) {
     return { error: parsed.error.issues[0].message }
   }
 
-  const { supabase, franchiseId, role } = await getFranchiseId()
+  const { supabase, franchiseId, isAdmin } = await requireProfile()
 
-  if (role !== 'admin_master') {
+  if (!isAdmin) {
     const { data: customer } = await supabase.from('customers').select('franchise_id').eq('id', id).single()
     if (!customer || customer.franchise_id !== franchiseId) {
       return { error: 'Acesso negado ou cliente não encontrado.' }
     }
   }
 
+  // Somente admin pode mover o cliente de microfranquia
+  const { franchise_id: requestedFranchiseId, ...customerData } = parsed.data
+  const updatePayload = isAdmin && requestedFranchiseId
+    ? { ...customerData, franchise_id: requestedFranchiseId }
+    : customerData
+
   const { error } = await supabase
     .from('customers')
-    .update(parsed.data)
+    .update(updatePayload)
     .eq('id', id)
 
   if (error) return { error: error.message }
@@ -113,9 +119,9 @@ export async function updateCustomer(id: string, formData: FormData) {
 }
 
 export async function deleteCustomer(id: string) {
-  const { supabase, franchiseId, role } = await getFranchiseId()
+  const { supabase, franchiseId, isAdmin } = await requireProfile()
 
-  if (role !== 'admin_master') {
+  if (!isAdmin) {
     const { data: customer } = await supabase.from('customers').select('franchise_id').eq('id', id).single()
     if (!customer || customer.franchise_id !== franchiseId) {
       return { error: 'Acesso negado ou cliente não encontrado.' }
@@ -123,7 +129,12 @@ export async function deleteCustomer(id: string) {
   }
 
   const { error } = await supabase.from('customers').delete().eq('id', id)
-  if (error) return { error: error.message }
+  if (error) {
+    if (isForeignKeyViolation(error)) {
+      return { error: 'Este cliente possui rols registrados e não pode ser excluído.' }
+    }
+    return { error: error.message }
+  }
 
   revalidatePath('/dashboard/customers')
   return { success: true }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeftIcon } from '@heroicons/react/24/solid'
 import { PackageForm } from '../PackageForm'
 import { createPackage } from '@/app/actions/packages'
 import { redirect } from 'next/navigation'
@@ -20,14 +20,14 @@ export default async function NewPackagePage() {
       <div className="flex items-center gap-3">
         <Link
           href="/dashboard/packages"
-          className="text-slate-400 hover:text-slate-200 transition-colors"
+          className="text-slate-400 hover:text-slate-600 transition-colors p-2 rounded-lg hover:bg-slate-100"
           aria-label="Voltar para Pacotes"
         >
-          <ArrowLeft size={20} />
+          <ArrowLeftIcon className="w-6 h-6" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-white">Novo Pacote</h1>
-          <p className="text-slate-400 mt-1">Crie um novo plano de serviço.</p>
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Novo Pacote</h1>
+          <p className="text-slate-500 mt-1 font-medium">Crie um novo plano de serviço.</p>
         </div>
       </div>
       <PackageForm action={createPackage} submitLabel="Criar Pacote" />

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { EyeIcon, EyeSlashIcon, ArrowPathIcon } from '@heroicons/react/24/solid'
 import { createClient } from '@/lib/supabase/client'
 import { loginSchema, type LoginFormData } from '@/lib/validations'
 import { Button } from '@/components/ui/button'
@@ -50,7 +50,7 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="space-y-2">
-        <Label htmlFor="email" className="text-slate-300 text-sm font-medium">
+        <Label htmlFor="email" className="text-slate-700 text-sm font-semibold">
           E-mail
         </Label>
         <Input
@@ -59,15 +59,15 @@ export function LoginForm() {
           placeholder="seu@email.com"
           autoComplete="email"
           {...register('email')}
-          className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus:border-indigo-400 focus:ring-indigo-400/20 transition-all"
+          className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 transition-all rounded-lg"
         />
         {errors.email && (
-          <p role="alert" aria-live="polite" className="text-red-400 text-xs">{errors.email.message}</p>
+          <p role="alert" aria-live="polite" className="text-red-500 text-xs font-medium">{errors.email.message}</p>
         )}
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="password" className="text-slate-300 text-sm font-medium">
+        <Label htmlFor="password" className="text-slate-700 text-sm font-semibold">
           Senha
         </Label>
         <div className="relative">
@@ -77,36 +77,36 @@ export function LoginForm() {
             placeholder="••••••••"
             autoComplete="current-password"
             {...register('password')}
-            className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus:border-indigo-400 focus:ring-indigo-400/20 pr-10 transition-all"
+            className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 pr-10 transition-all rounded-lg"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
             aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
           >
-            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            {showPassword ? <EyeSlashIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
           </button>
         </div>
         {errors.password && (
-          <p role="alert" aria-live="polite" className="text-red-400 text-xs">{errors.password.message}</p>
+          <p role="alert" aria-live="polite" className="text-red-500 text-xs font-medium">{errors.password.message}</p>
         )}
       </div>
 
       {serverError && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
-          <p className="text-red-400 text-sm">{serverError}</p>
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 shadow-sm">
+          <p className="text-red-600 text-sm font-medium">{serverError}</p>
         </div>
       )}
 
       <Button
         type="submit"
         disabled={isSubmitting}
-        className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-lg transition-all duration-200 shadow-lg shadow-indigo-600/25 hover:shadow-indigo-500/40 disabled:opacity-50"
+        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50"
       >
         {isSubmitting ? (
           <>
-            <Loader2 size={16} className="animate-spin mr-2" />
+            <ArrowPathIcon className="animate-spin w-5 h-5 mr-2" />
             Entrando...
           </>
         ) : (

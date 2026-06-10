@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Trash2, Loader2, MapPin, ChevronDown, ChevronUp } from 'lucide-react'
+import { PlusIcon, TrashIcon, ArrowPathIcon, MapPinIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/solid'
 import { createAddress, deleteAddress } from '@/app/actions/customers'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -66,25 +66,25 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
       <div className="flex items-center justify-between">
         <h2
           id="addresses-heading"
-          className="text-lg font-semibold text-white flex items-center gap-2"
+          className="text-xl font-bold text-foreground flex items-center gap-2"
         >
-          <MapPin size={18} className="text-indigo-400" />
+          <MapPinIcon className="w-5 h-5 text-primary" />
           Endereços
         </h2>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-1 text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
+          className="flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
           aria-expanded={showForm}
           aria-controls="address-form"
           aria-label={showForm ? 'Fechar formulário de endereço' : 'Adicionar endereço'}
         >
           {showForm ? (
             <>
-              <ChevronUp size={16} /> Fechar
+              <ChevronUpIcon className="w-4 h-4" /> Fechar
             </>
           ) : (
             <>
-              <Plus size={16} /> Adicionar
+              <PlusIcon className="w-4 h-4" /> Adicionar
             </>
           )}
         </button>
@@ -95,22 +95,22 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
         <form
           id="address-form"
           action={handleAddAddress}
-          className="rounded-xl border border-white/10 bg-white/[0.03] p-5 space-y-4"
+          className="rounded-lg border border-border bg-card p-6 shadow-sm space-y-4"
         >
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="label" className="text-slate-300 text-sm">
+              <Label htmlFor="label" className="text-slate-700 text-sm font-semibold">
                 Rótulo
               </Label>
               <Input
                 id="label"
                 name="label"
                 defaultValue="Principal"
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="zip_code" className="text-slate-300 text-sm">
+              <Label htmlFor="zip_code" className="text-slate-700 text-sm font-semibold">
                 CEP *
               </Label>
               <Input
@@ -118,13 +118,13 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
                 name="zip_code"
                 placeholder="00000-000"
                 required
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="col-span-2 space-y-2">
-              <Label htmlFor="street" className="text-slate-300 text-sm">
+              <Label htmlFor="street" className="text-slate-700 text-sm font-semibold">
                 Rua *
               </Label>
               <Input
@@ -132,11 +132,11 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
                 name="street"
                 placeholder="Nome da rua"
                 required
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="number" className="text-slate-300 text-sm">
+              <Label htmlFor="number" className="text-slate-700 text-sm font-semibold">
                 Número *
               </Label>
               <Input
@@ -144,47 +144,47 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
                 name="number"
                 placeholder="123"
                 required
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="complement" className="text-slate-300 text-sm">
+              <Label htmlFor="complement" className="text-slate-700 text-sm font-semibold">
                 Complemento
               </Label>
               <Input
                 id="complement"
                 name="complement"
                 placeholder="Apto, sala..."
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="neighborhood" className="text-slate-300 text-sm">
+              <Label htmlFor="neighborhood" className="text-slate-700 text-sm font-semibold">
                 Bairro
               </Label>
               <Input
                 id="neighborhood"
                 name="neighborhood"
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="col-span-2 space-y-2">
-              <Label htmlFor="city" className="text-slate-300 text-sm">
+              <Label htmlFor="city" className="text-slate-700 text-sm font-semibold">
                 Cidade *
               </Label>
               <Input
                 id="city"
                 name="city"
                 required
-                className="bg-white/5 border-white/10 text-white"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="state" className="text-slate-300 text-sm">
+              <Label htmlFor="state" className="text-slate-700 text-sm font-semibold">
                 Estado *
               </Label>
               <Input
@@ -193,13 +193,13 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
                 placeholder="SP"
                 maxLength={2}
                 required
-                className="bg-white/5 border-white/10 text-white uppercase"
+                className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all uppercase"
               />
             </div>
           </div>
           {error && (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
-              <p role="alert" className="text-red-400 text-sm">
+            <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 shadow-sm">
+              <p role="alert" className="text-red-600 text-sm font-medium">
                 {error}
               </p>
             </div>
@@ -207,11 +207,11 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
           <Button
             type="submit"
             disabled={isPending}
-            className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold disabled:opacity-50"
+            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg px-6 transition-all shadow-sm hover:shadow-md disabled:opacity-50"
           >
             {isPending ? (
               <>
-                <Loader2 size={16} className="animate-spin mr-2" />
+                <ArrowPathIcon className="animate-spin w-4 h-4 mr-2" />
                 Salvando...
               </>
             ) : (
@@ -223,47 +223,47 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
 
       {/* Delete error */}
       {deleteError && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
-          <p role="alert" className="text-red-400 text-sm">
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 shadow-sm">
+          <p role="alert" className="text-red-600 text-sm font-medium">
             {deleteError}
           </p>
         </div>
       )}
 
       {initialAddresses.length === 0 && !showForm && (
-        <p className="text-slate-500 text-sm">Nenhum endereço cadastrado.</p>
+        <p className="text-slate-500 font-medium">Nenhum endereço cadastrado.</p>
       )}
 
       <ul className="space-y-3" aria-label="Lista de endereços">
         {initialAddresses.map((addr) => (
           <li
             key={addr.id}
-            className="flex items-start justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4"
+            className="flex items-start justify-between rounded-lg border border-border bg-card p-5 shadow-sm hover:shadow-md transition-all"
           >
             <div>
-              <p className="text-sm font-medium text-white">{addr.label}</p>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-base font-bold text-foreground">{addr.label}</p>
+              <p className="text-sm text-slate-500 font-medium mt-1">
                 {addr.street}, {addr.number}
                 {addr.complement ? `, ${addr.complement}` : ''}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-sm text-slate-500 font-medium mt-0.5">
                 {addr.neighborhood ? `${addr.neighborhood} — ` : ''}
                 {addr.city}/{addr.state} — {addr.zip_code}
               </p>
             </div>
             {confirmId === addr.id ? (
-              <span className="flex items-center gap-1 text-xs mt-1">
+              <span className="flex items-center gap-2 text-xs mt-1">
                 <button
                   onClick={() => handleDeleteAddress(addr.id)}
                   disabled={isPending}
-                  className="text-red-400 hover:text-red-300 font-medium disabled:opacity-50"
+                  className="text-red-600 hover:text-red-700 font-bold disabled:opacity-50 px-2 py-1 rounded hover:bg-red-50"
                 >
                   Confirmar
                 </button>
-                <span className="text-slate-600">/</span>
+                <span className="text-slate-300">|</span>
                 <button
                   onClick={() => setConfirmId(null)}
-                  className="text-slate-400 hover:text-slate-200"
+                  className="text-slate-500 hover:text-slate-700 font-medium px-2 py-1 rounded hover:bg-slate-100"
                 >
                   Cancelar
                 </button>
@@ -272,13 +272,13 @@ export function AddressSection({ customerId, initialAddresses }: AddressSectionP
               <button
                 onClick={() => setConfirmId(addr.id)}
                 disabled={isPending}
-                className="text-slate-400 hover:text-red-400 transition-colors p-1 disabled:opacity-50 flex-shrink-0"
+                className="text-slate-400 hover:text-red-600 transition-colors p-1.5 rounded-lg hover:bg-red-50 disabled:opacity-50 flex-shrink-0 flex min-h-11 min-w-11 items-center justify-center"
                 aria-label={`Excluir endereço ${addr.label}`}
               >
                 {isPending && deletingId === addr.id ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <ArrowPathIcon className="animate-spin w-5 h-5" />
                 ) : (
-                  <Trash2 size={14} />
+                  <TrashIcon className="w-5 h-5" />
                 )}
               </button>
             )}

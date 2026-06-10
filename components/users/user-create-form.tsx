@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import Link from 'next/link'
 import { createUser } from '@/app/dashboard/users/new/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,75 +9,86 @@ import { Label } from '@/components/ui/label'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
-import { Loader2, CheckCircle2 } from 'lucide-react'
+import { ArrowPathIcon, CheckCircleIcon } from '@heroicons/react/24/solid'
 
 interface Franchise { id: string; name: string }
-const initialState: any = { error: '', success: false, email: '' }
+
+interface CreateUserState {
+  error?: string
+  success?: boolean
+  email?: string
+}
+
+const initialState: CreateUserState = {}
 
 export function UserCreateForm({ franchises }: { franchises: Franchise[] }) {
   const [state, formAction, isPending] = useActionState(createUser, initialState)
 
   if (state?.success) {
     return (
-      <div className="max-w-lg bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-6 text-center space-y-3">
-        <CheckCircle2 className="h-10 w-10 text-emerald-400 mx-auto" />
-        <p className="text-white font-semibold">Usuário criado com sucesso!</p>
-        <p className="text-slate-400 text-sm">
-          <strong>{state.email}</strong> já pode fazer login.
-        </p>
-        <Button onClick={() => window.history.back()}
-          className="bg-emerald-600 hover:bg-emerald-500 text-white">
-          Voltar
-        </Button>
+      <div className="max-w-lg bg-emerald-50 border border-emerald-200 rounded-lg p-8 text-center space-y-4 shadow-sm">
+        <CheckCircleIcon className="h-12 w-12 text-emerald-500 mx-auto" />
+        <div>
+          <p className="text-emerald-900 font-bold text-lg">Usuário criado com sucesso!</p>
+          <p className="text-emerald-700 text-sm mt-1 font-medium">
+            <strong className="text-emerald-900">{state.email}</strong> já pode fazer login.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/users"
+          className="mt-2 flex min-h-11 w-full items-center justify-center rounded-lg bg-emerald-600 font-semibold text-white transition-colors hover:bg-emerald-700"
+        >
+          Voltar para Usuários
+        </Link>
       </div>
     )
   }
 
   return (
-    <form action={formAction} className="space-y-5 max-w-lg">
+    <form action={formAction} className="space-y-5 max-w-lg bg-card p-6 rounded-lg border border-border shadow-sm">
       {state?.error && (
-        <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm px-4 py-3 rounded-lg">
+        <div className="bg-red-50 border border-red-200 text-red-600 text-sm font-medium px-4 py-3 rounded-lg shadow-sm">
           {state.error}
         </div>
       )}
       <div className="space-y-2">
-        <Label htmlFor="full_name" className="text-slate-300">Nome completo *</Label>
+        <Label htmlFor="full_name" className="text-slate-700 text-sm font-semibold">Nome completo *</Label>
         <Input id="full_name" name="full_name" required placeholder="João da Silva"
-          className="bg-slate-800 border-slate-700 text-white" />
+          className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="email" className="text-slate-300">E-mail *</Label>
+        <Label htmlFor="email" className="text-slate-700 text-sm font-semibold">E-mail *</Label>
         <Input id="email" name="email" type="email" required placeholder="joao@laundax.com.br"
-          className="bg-slate-800 border-slate-700 text-white" />
+          className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password" className="text-slate-300">Senha inicial *</Label>
+        <Label htmlFor="password" className="text-slate-700 text-sm font-semibold">Senha inicial *</Label>
         <Input id="password" name="password" type="password" required minLength={8}
           placeholder="Mínimo 8 caracteres"
-          className="bg-slate-800 border-slate-700 text-white" />
+          className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="role" className="text-slate-300">Papel *</Label>
+        <Label htmlFor="role" className="text-slate-700 text-sm font-semibold">Papel *</Label>
         <Select name="role" defaultValue="franchisee">
-          <SelectTrigger id="role" className="bg-slate-800 border-slate-700 text-white">
+          <SelectTrigger id="role" className="bg-white border-slate-300 text-foreground rounded-lg">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-slate-700">
-            <SelectItem value="franchisee" className="text-white focus:bg-slate-700">Franqueado</SelectItem>
-            <SelectItem value="admin_master" className="text-white focus:bg-slate-700">Admin Master</SelectItem>
+          <SelectContent className="bg-white border-slate-200 rounded-lg shadow-lg">
+            <SelectItem value="franchisee" className="text-slate-700 focus:bg-slate-100 font-medium">Franqueado</SelectItem>
+            <SelectItem value="admin_master" className="text-slate-700 focus:bg-slate-100 font-medium">Admin Master</SelectItem>
           </SelectContent>
         </Select>
       </div>
       {franchises.length > 0 && (
         <div className="space-y-2">
-          <Label htmlFor="franchise_id" className="text-slate-300">Franquia</Label>
+          <Label htmlFor="franchise_id" className="text-slate-700 text-sm font-semibold">Franquia</Label>
           <Select name="franchise_id">
-            <SelectTrigger id="franchise_id" className="bg-slate-800 border-slate-700 text-white">
+            <SelectTrigger id="franchise_id" className="bg-white border-slate-300 text-foreground rounded-lg">
               <SelectValue placeholder="Selecionar franquia..." />
             </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-slate-700">
+            <SelectContent className="bg-white border-slate-200 rounded-lg shadow-lg">
               {franchises.map((f) => (
-                <SelectItem key={f.id} value={f.id} className="text-white focus:bg-slate-700">
+                <SelectItem key={f.id} value={f.id} className="text-slate-700 focus:bg-slate-100 font-medium">
                   {f.name}
                 </SelectItem>
               ))}
@@ -85,8 +97,8 @@ export function UserCreateForm({ franchises }: { franchises: Franchise[] }) {
         </div>
       )}
       <Button type="submit" disabled={isPending}
-        className="bg-blue-600 hover:bg-blue-500 text-white w-full">
-        {isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Criando...</> : 'Criar Usuário'}
+        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50">
+        {isPending ? <><ArrowPathIcon className="mr-2 h-5 w-5 animate-spin" /> Criando...</> : 'Criar Usuário'}
       </Button>
     </form>
   )

@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const customerSchema = z.object({
   name: z.string().min(1, { message: 'Nome é obrigatório' }),
   phone: z.string().optional(),
+  franchise_id: z.string().uuid({ message: 'Franquia inválida' }).optional(),
   email: z
     .string()
     .email({ message: 'E-mail inválido' })

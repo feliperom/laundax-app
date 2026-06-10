@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { UserCreateForm } from '@/components/users/user-create-form'
+import Link from 'next/link'
+import { ArrowLeftIcon } from '@heroicons/react/24/solid'
 
 export const metadata = { title: 'Novo Usuário — Laundax' }
 
@@ -18,9 +20,18 @@ export default async function NewUserPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Novo Usuário</h1>
-        <p className="text-slate-400 mt-1">Cadastre um franqueado ou administrador</p>
+      <div className="flex items-center gap-3">
+        <Link
+          href="/dashboard/users"
+          className="text-slate-400 hover:text-slate-600 transition-colors p-2 rounded-lg hover:bg-slate-100"
+          aria-label="Voltar para Usuários"
+        >
+          <ArrowLeftIcon className="w-6 h-6" />
+        </Link>
+        <div>
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Novo Usuário</h1>
+          <p className="text-slate-500 mt-1 font-medium">Cadastre um franqueado ou administrador</p>
+        </div>
       </div>
       <UserCreateForm franchises={franchises ?? []} />
     </div>

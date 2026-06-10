@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Loader2 } from 'lucide-react'
+import { ArrowPathIcon } from '@heroicons/react/24/solid'
 
 interface PackageFormProps {
   action: (formData: FormData) => Promise<{ error?: string } | void>
@@ -39,9 +39,9 @@ export function PackageForm({ action, defaultValues, submitLabel }: PackageFormP
       : ''
 
   return (
-    <form action={handleSubmit} className="space-y-5 max-w-lg">
+    <form action={handleSubmit} className="space-y-5 max-w-lg bg-card p-6 rounded-lg border border-border shadow-sm">
       <div className="space-y-2">
-        <Label htmlFor="name" className="text-slate-300">
+        <Label htmlFor="name" className="text-slate-700 text-sm font-semibold">
           Nome do pacote
         </Label>
         <Input
@@ -50,12 +50,12 @@ export function PackageForm({ action, defaultValues, submitLabel }: PackageFormP
           placeholder="Ex: Pacote Básico"
           defaultValue={defaultValues?.name}
           required
-          className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
+          className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all"
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="description" className="text-slate-300">
+        <Label htmlFor="description" className="text-slate-700 text-sm font-semibold">
           Descrição (opcional)
         </Label>
         <Textarea
@@ -64,16 +64,16 @@ export function PackageForm({ action, defaultValues, submitLabel }: PackageFormP
           placeholder="Detalhes do pacote..."
           defaultValue={defaultValues?.description ?? ''}
           rows={3}
-          className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 resize-none"
+          className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all resize-none"
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="price_display" className="text-slate-300">
+        <Label htmlFor="price_display" className="text-slate-700 text-sm font-semibold">
           Preço (R$)
         </Label>
         <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-medium text-sm">
             R$
           </span>
           <Input
@@ -90,7 +90,7 @@ export function PackageForm({ action, defaultValues, submitLabel }: PackageFormP
               ) as HTMLInputElement | null
               if (hiddenField) hiddenField.value = String(cents)
             }}
-            className="bg-white/5 border-white/10 text-white pl-10"
+            className="bg-white border-slate-300 text-foreground placeholder:text-slate-400 focus:border-primary focus:ring-primary/20 rounded-lg transition-all pl-9"
           />
           <input
             type="hidden"
@@ -106,16 +106,16 @@ export function PackageForm({ action, defaultValues, submitLabel }: PackageFormP
           name="active"
           type="checkbox"
           defaultChecked={defaultValues?.active ?? true}
-          className="h-4 w-4 rounded border-white/20 bg-white/5 text-indigo-500"
+          className="h-4 w-4 rounded border-slate-300 bg-white text-primary focus:ring-primary"
         />
-        <Label htmlFor="active" className="text-slate-300 cursor-pointer">
+        <Label htmlFor="active" className="text-slate-700 font-semibold cursor-pointer">
           Pacote ativo
         </Label>
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
-          <p role="alert" className="text-red-400 text-sm">
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 shadow-sm">
+          <p role="alert" className="text-red-600 text-sm font-medium">
             {error}
           </p>
         </div>
@@ -124,11 +124,11 @@ export function PackageForm({ action, defaultValues, submitLabel }: PackageFormP
       <Button
         type="submit"
         disabled={isPending}
-        className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50"
+        className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg disabled:opacity-50"
       >
         {isPending ? (
           <>
-            <Loader2 size={16} className="animate-spin mr-2" />
+            <ArrowPathIcon className="animate-spin w-5 h-5 mr-2" />
             Salvando...
           </>
         ) : (

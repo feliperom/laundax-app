@@ -4,33 +4,45 @@ import { Plus } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { getProfile } from '@/lib/supabase/cached-user'
 import { getCustomers } from '@/app/actions/customers'
+import { CUSTOMERS_PAGE_SIZE } from '@/lib/customers'
+import { PaginationNav, parsePage } from '@/components/ui/pagination-nav'
 import { CustomerList } from './CustomerList'
 
 export const metadata: Metadata = {
   title: 'Clientes',
 }
 
-export default async function CustomersPage() {
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>
+}) {
   const data = await getProfile()
   if (!data) redirect('/login')
 
-  const customers = await getCustomers()
+  const { page: pageParam } = await searchParams
+  const page = parsePage(pageParam)
+
+  const isAdmin = data.profile?.role === 'admin_master'
+  const { customers, total } = await getCustomers(page)
+  const pageCount = Math.ceil(total / CUSTOMERS_PAGE_SIZE)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Clientes</h1>
-          <p className="text-slate-400 mt-1">Gerencie sua base de clientes.</p>
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Clientes</h1>
+          <p className="text-slate-500 mt-1 font-medium">{total} cliente(s)</p>
         </div>
         <Link
           href="/dashboard/customers/new"
-          className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-all shadow-lg shadow-indigo-600/25"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90"
         >
-          <Plus size={16} /> Novo Cliente
+          <Plus aria-hidden className="size-5" /> Novo Cliente
         </Link>
       </div>
-      <CustomerList customers={customers} />
+      <CustomerList customers={customers} showFranchise={isAdmin} />
+      <PaginationNav page={page} pageCount={pageCount} basePath="/dashboard/customers" />
     </div>
   )
 }

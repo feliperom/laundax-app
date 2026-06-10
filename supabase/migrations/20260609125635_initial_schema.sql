@@ -1,14 +1,15 @@
 -- ==============================================================
 -- ENUMS
 -- ==============================================================
+drop trigger if exists on_auth_user_created on auth.users cascade;
+drop function if exists handle_new_user() cascade;
+drop table if exists profiles cascade;
+drop type if exists user_role cascade;
+drop type if exists rol_status cascade;
+
 create type user_role as enum ('admin_master', 'franchisee');
 create type rol_status as enum ('open', 'checked_out', 'delivered');
 
--- Helper function: returns current user's role, bypassing RLS (security definer)
-create or replace function get_my_role()
-  returns user_role language sql security definer stable
-  set search_path = public
-  as $$ select role from profiles where id = auth.uid() $$;
 
 -- ==============================================================
 -- PROFILES (estende auth.users)
@@ -20,6 +21,12 @@ create table profiles (
   franchise_id uuid,
   created_at  timestamptz not null default now()
 );
+
+-- Helper function: returns current user's role, bypassing RLS (security definer)
+create or replace function get_my_role()
+  returns user_role language sql security definer stable
+  set search_path = public
+  as $$ select role from profiles where id = auth.uid() $$;
 alter table profiles enable row level security;
 
 create policy "profiles: self read"

@@ -4,23 +4,33 @@ import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Loader2 } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 
-interface CustomerFormProps {
-  action: (formData: FormData) => Promise<{ error?: string } | void>
-  defaultValues?: {
-    name?: string
-    phone?: string | null
-    email?: string | null
-  }
-  submitLabel: string
+interface Franchise {
+  id: string
+  name: string
 }
 
-export function CustomerForm({ action, defaultValues, submitLabel }: CustomerFormProps) {
+interface CustomerFormData {
+  name?: string
+  phone?: string | null
+  email?: string | null
+  franchiseId?: string
+}
+
+interface CustomerFormProps {
+  initialData?: CustomerFormData
+  action: (formData: FormData) => Promise<{ error?: string; success?: boolean }>
+  submitLabel?: string
+  isAdmin?: boolean
+  franchises?: Franchise[]
+}
+
+export function CustomerForm({ initialData, action, submitLabel = 'Salvar', isAdmin, franchises }: CustomerFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  function handleSubmit(formData: FormData) {
+  async function handleSubmit(formData: FormData) {
     setError(null)
     startTransition(async () => {
       const result = await action(formData)
@@ -31,57 +41,71 @@ export function CustomerForm({ action, defaultValues, submitLabel }: CustomerFor
   }
 
   return (
-    <form action={handleSubmit} className="space-y-5 max-w-lg">
+    <form action={handleSubmit} className="space-y-5 max-w-lg bg-card p-6 rounded-xl border border-border shadow-sm">
       <div className="space-y-2">
-        <Label htmlFor="name" className="text-slate-300">Nome *</Label>
+        <Label htmlFor="name" className="text-slate-700 text-sm font-semibold">Nome *</Label>
         <Input
           id="name"
           name="name"
           placeholder="Nome completo do cliente"
-          defaultValue={defaultValues?.name}
+          defaultValue={initialData?.name}
           required
-          className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="phone" className="text-slate-300">Telefone</Label>
+        <Label htmlFor="phone" className="text-slate-700 text-sm font-semibold">Telefone</Label>
         <Input
           id="phone"
           name="phone"
           type="tel"
+          autoComplete="tel"
           placeholder="(11) 99999-9999"
-          defaultValue={defaultValues?.phone ?? ''}
-          className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
+          defaultValue={initialData?.phone ?? ''}
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="email" className="text-slate-300">E-mail</Label>
+        <Label htmlFor="email" className="text-slate-700 text-sm font-semibold">E-mail</Label>
         <Input
           id="email"
           name="email"
           type="email"
+          autoComplete="email"
           placeholder="cliente@email.com"
-          defaultValue={defaultValues?.email ?? ''}
-          className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
+          defaultValue={initialData?.email ?? ''}
         />
       </div>
 
-      {error && (
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3">
-          <p role="alert" className="text-red-400 text-sm">{error}</p>
+      {isAdmin && franchises && franchises.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="franchise_id" className="text-slate-700 text-sm font-semibold">Microfranquia *</Label>
+          <select
+            id="franchise_id"
+            name="franchise_id"
+            defaultValue={initialData?.franchiseId ?? ''}
+            required
+            className="h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 md:text-sm"
+          >
+            <option value="">Selecione uma microfranquia...</option>
+            {franchises.map((franchise) => (
+              <option key={franchise.id} value={franchise.id}>{franchise.name}</option>
+            ))}
+          </select>
+          <p className="text-xs text-slate-500">Todo cliente pertence a uma microfranquia.</p>
         </div>
       )}
 
-      <Button
-        type="submit"
-        disabled={isPending}
-        className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all shadow-lg shadow-indigo-600/25 disabled:opacity-50"
-      >
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 shadow-sm">
+          <p role="alert" className="text-red-600 text-sm font-medium">{error}</p>
+        </div>
+      )}
+
+      <Button type="submit" size="lg" disabled={isPending} className="w-full font-semibold shadow-md">
         {isPending ? (
           <>
-            <Loader2 size={16} className="animate-spin mr-2" />
+            <LoaderCircle aria-hidden className="size-5 animate-spin" />
             Salvando...
           </>
         ) : (

@@ -3,73 +3,139 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
+import { rolStatusPresentation } from '@/lib/rol-status'
+import { PaginationNav, parsePage } from '@/components/ui/pagination-nav'
 
-export const metadata = { title: 'Rols — Laundax' }
+export const metadata = { title: 'Rols' }
 
-const statusMap: Record<string, { label: string; cls: string }> = {
-  open: { label: 'Aberto', cls: 'border-blue-500/30 bg-blue-500/10 text-blue-400' },
-  checked_out: { label: 'Checkout', cls: 'border-amber-500/30 bg-amber-500/10 text-amber-400' },
-  delivered: { label: 'Entregue', cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' },
+const ROLS_PAGE_SIZE = 20
+
+interface RolListItem {
+  id: string
+  status: string
+  created_at: string
+  customers: { name: string } | null
+  packages: { name: string } | null
 }
 
-export default async function RolsPage() {
+export default async function RolsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>
+}) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: rols } = await supabase
+  const { page: pageParam } = await searchParams
+  const page = parsePage(pageParam)
+  const from = (page - 1) * ROLS_PAGE_SIZE
+
+  const { data, count } = await supabase
     .from('rols')
-    .select('id, status, created_at, customers(name), packages(name)')
+    .select('id, status, created_at, customers(name), packages(name)', { count: 'exact' })
     .order('created_at', { ascending: false })
+    .range(from, from + ROLS_PAGE_SIZE - 1)
+
+  const rols = (data ?? []) as unknown as RolListItem[]
+  const total = count ?? 0
+  const pageCount = Math.ceil(total / ROLS_PAGE_SIZE)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Rols</h1>
-          <p className="text-slate-400 mt-1">{rols?.length ?? 0} rol(s)</p>
+          <h1 className="text-3xl font-extrabold text-foreground tracking-tight">Rols</h1>
+          <p className="text-slate-500 mt-1 font-medium">{total} rol(s)</p>
         </div>
         <Link href="/dashboard/rols/new">
-          <Button className="bg-blue-600 hover:bg-blue-500 text-white">
-            <Plus className="h-4 w-4 mr-2" /> Novo Rol
+          <Button size="lg" className="font-semibold shadow-sm">
+            <Plus aria-hidden className="size-5" /> Novo Rol
           </Button>
         </Link>
       </div>
-      <div className="rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
-        <table className="w-full">
-          <thead className="border-b border-slate-800">
-            <tr>
-              {['Cliente', 'Pacote', 'Data', 'Status', ''].map((h) => (
-                <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800">
-            {(rols ?? []).map((rol: any) => {
-              const s = statusMap[rol.status] ?? statusMap.open
+
+      {rols.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-10 text-center shadow-sm">
+          <p className="font-medium text-slate-500">Nenhum rol lançado ainda.</p>
+          <Link
+            href="/dashboard/rols/new"
+            className="mt-3 inline-block font-semibold text-primary hover:text-primary/80"
+          >
+            Lançar o primeiro rol →
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* Mobile: cards */}
+          <ul className="space-y-3 md:hidden">
+            {rols.map((rol) => {
+              const s = rolStatusPresentation(rol.status)
               return (
-                <tr key={rol.id} className="hover:bg-slate-800/50 transition-colors">
-                  <td className="px-4 py-3 text-white font-medium">{rol.customers?.name ?? '—'}</td>
-                  <td className="px-4 py-3 text-slate-400">{rol.packages?.name ?? '—'}</td>
-                  <td className="px-4 py-3 text-slate-400 text-sm">{formatDate(rol.created_at)}</td>
-                  <td className="px-4 py-3">
-                    <Badge variant="outline" className={s.cls}>{s.label}</Badge>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link href={`/dashboard/rols/${rol.id}`}
-                      className="text-blue-400 hover:text-blue-300 text-sm font-medium">Ver</Link>
-                  </td>
-                </tr>
+                <li key={rol.id}>
+                  <Link
+                    href={`/dashboard/rols/${rol.id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition-colors active:bg-slate-50"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-foreground">{rol.customers?.name ?? '—'}</p>
+                      <p className="mt-0.5 truncate text-sm text-slate-500">
+                        {rol.packages?.name ?? '—'} · {formatDate(rol.created_at)}
+                      </p>
+                      <Badge variant="outline" className={`${s.badgeClasses} mt-2 px-2.5 py-0.5 text-xs font-semibold`}>
+                        {s.label}
+                      </Badge>
+                    </div>
+                    <ChevronRight aria-hidden className="size-5 shrink-0 text-slate-400" />
+                  </Link>
+                </li>
               )
             })}
-            {(!rols || rols.length === 0) && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Nenhum rol lançado ainda.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+
+          {/* Desktop: tabela */}
+          <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-sm md:block">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border bg-slate-50/50">
+                <tr>
+                  {['Cliente', 'Pacote', 'Data', 'Status', ''].map((heading, index) => (
+                    <th key={index} className="px-6 py-4 text-left font-bold tracking-wide text-slate-700">
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rols.map((rol) => {
+                  const s = rolStatusPresentation(rol.status)
+                  return (
+                    <tr key={rol.id} className="transition-colors hover:bg-slate-50/50">
+                      <td className="px-6 py-4 text-base font-semibold text-foreground">{rol.customers?.name ?? '—'}</td>
+                      <td className="px-6 py-4 font-medium text-slate-500">{rol.packages?.name ?? '—'}</td>
+                      <td className="px-6 py-4 font-medium text-slate-500">{formatDate(rol.created_at)}</td>
+                      <td className="px-6 py-4">
+                        <Badge variant="outline" className={`${s.badgeClasses} px-2.5 py-0.5 text-xs font-semibold`}>{s.label}</Badge>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <Link
+                          href={`/dashboard/rols/${rol.id}`}
+                          className="font-semibold text-primary transition-colors hover:text-primary/80"
+                        >
+                          Ver detalhes
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <PaginationNav page={page} pageCount={pageCount} basePath="/dashboard/rols" />
+        </>
+      )}
     </div>
   )
 }

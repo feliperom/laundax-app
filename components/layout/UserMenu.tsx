@@ -2,25 +2,28 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut, Loader2 } from 'lucide-react'
+import Link from 'next/link'
+import { LoaderCircle, LogOut } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { cn } from '@/lib/utils'
 
 interface UserMenuProps {
   fullName: string
   email: string
+  compact?: boolean
 }
 
 const supabase = createClient()
 
-export function UserMenu({ fullName, email }: UserMenuProps) {
+export function UserMenu({ fullName, email, compact = false }: UserMenuProps) {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const router = useRouter()
 
   const initials = fullName
     .split(' ')
     .slice(0, 2)
-    .map((n) => n[0] ?? '')
+    .map((name) => name[0] ?? '')
     .join('')
     .toUpperCase()
 
@@ -35,26 +38,39 @@ export function UserMenu({ fullName, email }: UserMenuProps) {
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <Avatar className="h-8 w-8 flex-shrink-0">
-        <AvatarFallback className="bg-indigo-500/20 text-indigo-300 text-xs font-semibold">
-          {initials}
-        </AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-white truncate">{fullName}</p>
-        <p className="text-xs text-slate-500 truncate">{email}</p>
-      </div>
+    <div className="flex items-center gap-1">
+      <Link
+        href="/dashboard/profile"
+        aria-label={compact ? `Perfil de ${fullName}` : undefined}
+        className={cn(
+          'group flex min-w-0 flex-1 items-center gap-3 rounded-lg transition-colors hover:bg-muted',
+          compact ? 'min-h-11 min-w-11 justify-center' : 'p-2'
+        )}
+      >
+        <Avatar className="h-9 w-9 flex-shrink-0 ring-primary/20 transition-all group-hover:ring-2">
+          <AvatarFallback className="bg-indigo-100 text-xs font-bold text-indigo-700">
+            {initials}
+          </AvatarFallback>
+        </Avatar>
+        {!compact && (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+              {fullName}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">{email}</p>
+          </div>
+        )}
+      </Link>
       <button
         onClick={handleLogout}
         disabled={isLoggingOut}
-        className="text-slate-500 hover:text-slate-200 transition-colors disabled:opacity-50 flex-shrink-0"
         aria-label="Sair da conta"
+        className="flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
       >
         {isLoggingOut ? (
-          <Loader2 size={16} className="animate-spin" />
+          <LoaderCircle aria-hidden className="size-5 animate-spin" />
         ) : (
-          <LogOut size={16} />
+          <LogOut aria-hidden className="size-5" />
         )}
       </button>
     </div>
